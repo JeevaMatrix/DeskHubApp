@@ -3,6 +3,8 @@ import android.app.Activity;
 import android.app.admin.DevicePolicyManager;
 import android.content.ComponentName;
 import android.content.Intent;
+import android.content.IntentFilter;
+import android.os.BatteryManager;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.View;
@@ -68,7 +70,16 @@ public class MainActivity extends Activity {
             } });
         }
         @JavascriptInterface public void sleep() { WakeReceiver.lock(MainActivity.this); }
-        @JavascriptInterface public void sleepFor(int mins) { Scheduler.wakeIn(MainActivity.this, mins); WakeReceiver.lock(MainActivity.this); }
+        @JavascriptInterface public void sleepFor(int mins) { Scheduler.holdFor(MainActivity.this, mins); WakeReceiver.lock(MainActivity.this); }
+        @JavascriptInterface public void sleepHold() { Scheduler.holdForever(MainActivity.this); WakeReceiver.lock(MainActivity.this); }
+        /** Returns "percent,charging" e.g. "73,1" */
+        @JavascriptInterface public String getBattery() {
+            Intent b = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+            if (b == null) return "100,0";
+            int l = b.getIntExtra(BatteryManager.EXTRA_LEVEL, 100), sc = b.getIntExtra(BatteryManager.EXTRA_SCALE, 100), st = b.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
+            boolean ch = st == BatteryManager.BATTERY_STATUS_CHARGING || st == BatteryManager.BATTERY_STATUS_FULL;
+            return (l * 100 / sc) + "," + (ch ? 1 : 0);
+        }
         @JavascriptInterface public void setSchedule(boolean on, int off, int wake) {
             Scheduler.prefs(MainActivity.this).edit().putBoolean("on", on).putInt("off", off).putInt("wake", wake).apply();
             Scheduler.apply(MainActivity.this);
