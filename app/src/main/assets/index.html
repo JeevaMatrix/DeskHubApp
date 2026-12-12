@@ -16,7 +16,9 @@ h2{font-size:20px;font-weight:300;color:#8d8b83;margin-bottom:16px}
 #dots i.on{width:24px}
 /* home */
 #home{display:flex;flex-direction:column;justify-content:center;align-items:center;background:-webkit-radial-gradient(50% 38%,ellipse,#101614 0,#000 62%);background:radial-gradient(ellipse at 50% 38%,#101614 0,#000 62%)}
-#time{font-size:196px;font-weight:100;letter-spacing:-6px;line-height:.95;font-variant-numeric:tabular-nums}
+#gt{position:absolute;left:48px;top:26px;max-width:640px;text-align:left}#gt b{display:block;font-size:30px;font-weight:300;color:#d6d4ca}#gt i{display:block;font-size:20px;color:#8d8b83;margin-top:4px}
+#bt{position:absolute;right:48px;top:32px;display:flex;align-items:center;font-size:20px}
+#time{font-size:178px;font-weight:100;letter-spacing:-6px;line-height:.95;font-variant-numeric:tabular-nums}
 #ap{font-size:38px;color:#7f7d76;margin-left:10px;letter-spacing:0}
 #date{font-size:56px;color:#d6d4ca;margin-top:8px;font-weight:300}
 #ht{margin-top:18px;min-height:90px;text-align:center}
@@ -57,7 +59,7 @@ input.n{width:58px;min-height:48px;background:#0b0b0b;color:#ebe9e2;border:1px s
 #brk{position:fixed;left:0;top:0;right:0;bottom:0;background:#000;z-index:60;display:none;align-items:center;justify-content:center;font-size:38px;text-align:center}
 </style><style id="acs"></style></head><body>
 <div id="wrap"><div id="track">
- <div class="pg" data-k="home" id="home"><div><span id="time"></span><span id="ap"></span></div><div id="date"></div><div id="ht"></div><div id="chips"></div><div id="hw"></div></div>
+ <div class="pg" data-k="home" id="home"><div><span id="time"></span><span id="ap"></span></div><div id="date"></div><div id="ht"></div><div id="gt"></div><div id="bt"></div><div id="chips"></div><div id="hw"></div></div>
  <div class="pg" data-k="claude"><h2>Claude limits</h2><div id="cc"></div></div>
  <div class="pg" data-k="cal"><div id="ch"></div><div id="gr"></div></div>
  <div class="pg ctr" data-k="focus"><h2>Focus</h2>
@@ -80,7 +82,7 @@ function pad(n){return n<10?"0"+n:""+n}
 function ld(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
 function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 var NAMES={home:"Home",claude:"Claude limits",cal:"Calendar",focus:"Focus",wx:"Weather",tasks:"Tasks",tools:"Tools",night:"Night & power",set:"Settings"};
-var S=ld("hub.s",{});var DEF={h24:false,sec:false,dim:0.5,dimOn:true,city:null,r20:false,dots:false,ac:"#3fbf8a",anim:true,shift:true,nsOn:true,nsOff:1380,nsWake:420,bright:60,order:["home","claude","cal","focus","wx","tasks","tools","night","set"],hide:{}};
+var S=ld("hub.s",{});var DEF={h24:false,sec:false,dim:0.5,dimOn:true,city:null,r20:false,dots:false,ac:"#3fbf8a",anim:true,shift:true,name:"Jeeva Matrix",quote:"Don’t give up, Jeeva",qOn:true,nsOn:true,nsOff:1380,nsWake:420,bright:60,order:["home","claude","cal","focus","wx","tasks","tools","night","set"],hide:{}};
 for(var dk in DEF)if(S[dk]===undefined)S[dk]=DEF[dk];
 for(var oi in DEF.order)if(S.order.indexOf(DEF.order[oi])<0)S.order.push(DEF.order[oi]);
 function save(){sv("hub.s",S)}
@@ -110,7 +112,12 @@ function style(){$("acs").textContent=".d.s{border-color:"+S.ac+"}.d.t{color:"+S
 /* ---- clock ---- */
 var DAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
 function fmtT(d){var h=d.getHours(),m=pad(d.getMinutes());return S.h24?pad(h)+":"+m:(h%12||12)+":"+m+(h<12?" AM":" PM")}
-function clock(){var d=new Date(),h=d.getHours();
+var lastG="",lb=0;
+function greet(h){var g=h<5?"Good night":h<12?"Good morning":h<17?"Good afternoon":h<21?"Good evening":"Good night",n=(S.name||"").replace(/^\s+|\s+$/g,""),q=(S.qOn&&S.quote)?S.quote:"",k=g+"|"+n+"|"+q;if(k===lastG)return;lastG=k;$("gt").innerHTML="<b>"+g+(n?", "+esc(n):"")+"</b>"+(q?"<i>"+esc(q)+"</i>":"")}
+function showB(p,ch){var c=ch?"#3fbf8a":(p<=20?"#e06a6a":"#bdbbb1");$("bt").innerHTML='<svg width="34" height="18" viewBox="0 0 34 18"><rect x="1" y="2" width="28" height="14" rx="3" fill="none" stroke="'+c+'" stroke-width="1.5"/><rect x="30" y="6" width="3" height="6" rx="1" fill="'+c+'"/><rect x="3" y="4" width="'+Math.max(1,Math.round(24*p/100))+'" height="10" rx="1.5" fill="'+c+'"/></svg><span style="margin-left:8px;color:'+c+'">'+p+'%'+(ch?" ⚡":"")+'</span>'}
+function batt(){var now=Date.now();if(now-lb<30000)return;lb=now;var r=null;try{if(AND&&AND.getBattery)r=AND.getBattery()}catch(e){}
+ if(r){var a=r.split(",");showB(+a[0],a[1]==="1")}else if(navigator.getBattery){try{navigator.getBattery().then(function(b){showB(Math.round(b.level*100),b.charging)})}catch(e){}}}
+function clock(){var d=new Date(),h=d.getHours();greet(h);batt();
  $("time").textContent=S.h24?pad(h)+":"+pad(d.getMinutes()):(h%12||12)+":"+pad(d.getMinutes());
  $("ap").textContent=(S.sec?":"+pad(d.getSeconds())+" ":"")+(S.h24?"":(h<12?"AM":"PM"));
  $("date").textContent=DAYS[d.getDay()]+", "+MON[d.getMonth()]+" "+d.getDate();
@@ -214,22 +221,22 @@ function buildN(){var adm=false;try{adm=AND&&AND.isAdmin()}catch(e){}
  '<div class="or"><span>Screen on at '+fm(S.nsWake)+'</span><button data-n="w-">−</button><button data-n="w+">+</button></div>'+
  '<div class="row">'+(S.nsOn?"Every day: off at "+fm(S.nsOff)+", back on at "+fm(S.nsWake)+". Steps are 15 minutes.":"Auto schedule is off. The screen stays on until you turn it off.")+'</div>'+
  (AND?'<div class="row">'+(adm?"Screen-off permission: granted":"One-time permission needed to turn the screen off")+'</div>'+(adm?"":'<button data-n="adm">Grant permission</button>'):'<div class="row">Real screen off works only in the installed Android app.</div>')+'</div>'+
- '<div style="flex:1;padding-left:30px"><div class="row" style="margin-top:0">Turn off now</div><button data-n="now">Off until schedule</button><button data-n="f60">Off for 1 h</button><button data-n="f240">Off for 4 h</button><button data-n="f480">Off for 8 h</button><div class="row">Turn it on early by plugging in the charger.</div><div class="row">Brightness (lower saves battery)</div><input type="range" id="nb" min="5" max="100" step="5" style="width:100%;height:40px"></div></div>';
+ '<div style="flex:1;padding-left:30px"><div class="row" style="margin-top:0">Turn off now</div><button data-n="now">Off until schedule</button><button data-n="f60">Off for 1 h</button><button data-n="f480">Off for 8 h</button><button data-n="f1440">Off for 1 day</button><button data-n="f4320">Off for 3 days</button><button data-n="f10080">Off for 7 days</button><button data-n="hold">Off until I turn it on</button><div class="row">Timed options turn on by themselves, no charger needed. “Until I turn it on” wakes when you plug in or unplug the charger.</div><div class="row">Brightness (lower saves battery)</div><input type="range" id="nb" min="5" max="100" step="5" style="width:100%;height:40px"></div></div>';
  $("pn").innerHTML=h;var b=$("nb");b.value=S.bright;b.onchange=function(){S.bright=+b.value;save();if(AND)try{AND.setBrightness(S.bright)}catch(e){}}}
 $("pn").onclick=function(e){var a=e.target.getAttribute("data-n");if(!a)return;
  if(a==="tg")S.nsOn=!S.nsOn;else if(a==="o-")S.nsOff=(S.nsOff+1425)%1440;else if(a==="o+")S.nsOff=(S.nsOff+15)%1440;else if(a==="w-")S.nsWake=(S.nsWake+1425)%1440;else if(a==="w+")S.nsWake=(S.nsWake+15)%1440;
  else if(a==="adm"){if(AND)AND.enableAdmin();return}
- else{if(AND){if(!AND.isAdmin()){AND.enableAdmin();return}if(a==="now")AND.sleep();else AND.sleepFor(+a.slice(1))}else blank();return}
+ else{if(AND){if(!AND.isAdmin()){AND.enableAdmin();return}if(a==="now")AND.sleep();else if(a==="hold")AND.sleepHold();else AND.sleepFor(+a.slice(1))}else blank();return}
  save();push();if(S.nsOn&&AND&&!AND.isAdmin())AND.enableAdmin();buildN()};
 /* ---- settings ---- */
 var exitArm=0;
 function buildS(){var h='<div><h2>Slide order</h2>';S.order.forEach(function(k,i){h+='<div class="or"><span>'+NAMES[k]+'</span><button data-u="'+i+'">▲</button><button data-d="'+i+'">▼</button>'+(k==="set"?'<button style="visibility:hidden">·</button>':'<button data-h="'+k+'" class="'+(S.hide[k]?"":"on")+'">'+(S.hide[k]?"Hidden":"Shown")+'</button>')+'</div>'});
  h+='</div><div><h2>Display</h2><button data-o="h24">'+(S.h24?"24-hour clock":"12-hour clock")+'</button><button data-o="sec">'+(S.sec?"Seconds on":"Seconds off")+'</button><button data-o="anim">'+(S.anim?"Animations on":"Animations off")+'</button><button data-o="shift">'+(S.shift?"Anti burn-in shift on":"Anti burn-in shift off")+'</button><div class="row">Accent colour</div><div>';
  COLS.concat(["#c58bff"]).forEach(function(c){h+='<span class="col'+(c===S.ac?" on":"")+'" data-a="'+c+'" style="background:'+c+'"></span>'});
- h+='</div><h2 style="margin-top:22px">Tablet</h2>';
+ h+='</div><h2 style="margin-top:22px">Greeting</h2><input class="t" id="gn" maxlength="30" placeholder="Your name" style="width:100%"><input class="t" id="gq" maxlength="70" placeholder="Quote (optional)" style="width:100%;margin:8px 0"><button data-o="qOn">'+(S.qOn?"Quote shown":"Quote hidden")+'</button><h2 style="margin-top:22px">Tablet</h2>';
  if(AND){h+='<button data-t="settings">Tablet settings</button><button data-t="exit" id="xx">Exit app</button><div class="row">Sleep and wake controls are on the Night & power page. Hold the clock on Home for 1 second to open Settings.</div>'}
  else h+='<div class="row">Sleep and exit buttons appear in the installed Android app.</div>';
- $("set").innerHTML=h+'</div>';}
+ $("set").innerHTML=h+'</div>';$("gn").value=S.name;$("gq").value=S.quote;$("gn").oninput=function(){S.name=this.value;save();greet(new Date().getHours())};$("gq").oninput=function(){S.quote=this.value;save();greet(new Date().getHours())}}
 $("set").onclick=function(e){var t=e.target,a;
  if((a=t.getAttribute("data-u"))!==null){a=+a;if(a>0){var o=S.order;var x=o[a];o[a]=o[a-1];o[a-1]=x}}
  else if((a=t.getAttribute("data-d"))!==null){a=+a;var o2=S.order;if(a<o2.length-1){var y=o2[a];o2[a]=o2[a+1];o2[a+1]=y}}
